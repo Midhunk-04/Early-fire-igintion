@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Fire Prediction System{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="padding: 2rem 0;">
+    <!-- Header -->
+    <div style="margin-bottom: 2rem;">
+        <h1>
+            <i class="fas fa-tachometer-alt"></i> Admin Dashboard
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 1.125rem;">
+            System overview and management console
+        </p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--primary-color);">👥</div>
+            <div class="stat-value">{{ stats.total_users }}</div>
+            <div class="stat-label">Total Users</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--info-color);">📊</div>
+            <div class="stat-value">{{ stats.total_predictions }}</div>
+            <div class="stat-label">Total Predictions</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--warning-color);">🔔</div>
+            <div class="stat-value">{{ stats.total_alerts }}</div>
+            <div class="stat-label">Total Alerts</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--danger-color);">⚠️</div>
+            <div class="stat-value">{{ stats.pending_alerts }}</div>
+            <div class="stat-label">Pending Alerts</div>
+        </div>
+    </div>
+
+    <!-- Risk Distribution -->
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-chart-pie"></i> Fire Risk Classification Distribution
+        </h3>
+        <iframe src="/static/graphs/admin_risk_distribution.html"
+            style="width: 100%; height: 500px; border: none; border-radius: var(--radius-md);"></iframe>
+    </div>
+
+    <!-- User Activity -->
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-chart-line"></i> User Activity Over Time
+        </h3>
+        <iframe src="/static/graphs/admin_user_activity.html"
+            style="width: 100%; height: 400px; border: none; border-radius: var(--radius-md);"></iframe>
+    </div>
+
+    <!-- System Performance -->
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-server"></i> System Performance Metrics
+        </h3>
+        <iframe src="/static/graphs/admin_system_performance.html"
+            style="width: 100%; height: 400px; border: none; border-radius: var(--radius-md);"></iframe>
+    </div>
+
+    <!-- Two Column Layout -->
+    <div class="row">
+        <!-- Recent Predictions -->
+        <div class="col-6">
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1.5rem;">
+                    <i class="fas fa-history"></i> Recent Predictions
+                </h3>
+
+                {% if recent_predictions %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Region</th>
+                                <th>Risk</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prediction in recent_predictions[:10] %}
+                            <tr>
+                                <td>{{ prediction.user.username }}</td>
+                                <td>{{ prediction.region_name }}</td>
+                                <td>
+                                    <span class="risk-badge risk-{{ prediction.risk_level }}">
+                                        {{ prediction.risk_level|upper }}
+                                    </span>
+                                </td>
+                                <td>{{ prediction.upload_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="text-align: center; color: var(--text-muted); padding: 2rem;">No predictions yet</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Alerts -->
+        <div class="col-6">
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1.5rem;">
+                    <i class="fas fa-bell"></i> Recent Alerts
+                </h3>
+
+                {% if recent_alerts %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Region</th>
+                                <th>Probability</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alert in recent_alerts[:10] %}
+                            <tr>
+                                <td>
+                                    <span class="risk-badge risk-{{ alert.risk_level }}">
+                                        {{ alert.alert_type|upper }}
+                                    </span>
+                                </td>
+                                <td>{{ alert.region_name }}</td>
+                                <td>{{ (alert.fire_probability * 100)|round(1) }}%</td>
+                                <td>
+                                    {% if alert.is_acknowledged %}
+                                    <span style="color: var(--success-color);">
+                                        <i class="fas fa-check"></i> Acknowledged
+                                    </span>
+                                    {% else %}
+                                    <span style="color: var(--warning-color);">
+                                        <i class="fas fa-clock"></i> Pending
+                                    </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="text-align: center; color: var(--text-muted); padding: 2rem;">No alerts</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- System Activity Logs -->
+    <div class="glass-card" style="margin-top: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-list"></i> System Activity Logs
+        </h3>
+
+        {% if recent_logs %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            {% if log.user %}
+                            {{ log.user.username }}
+                            {% else %}
+                            System
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span
+                                style="padding: 0.25rem 0.75rem; background: rgba(99, 102, 241, 0.2); border-radius: var(--radius-sm); font-size: 0.875rem;">
+                                {{ log.action }}
+                            </span>
+                        </td>
+                        <td>{{ log.description }}</td>
+                        <td style="font-family: monospace; font-size: 0.875rem;">{{ log.ip_address }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="text-align: center; color: var(--text-muted); padding: 2rem;">No activity logs</p>
+        {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="glass-card" style="margin-top: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-bolt"></i> Quick Actions
+        </h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a href="{{ url_for('admin_users') }}" class="btn btn-primary">
+                <i class="fas fa-users"></i> Manage Users
+            </a>
+            <a href="{{ url_for('admin_reports') }}" class="btn btn-primary">
+                <i class="fas fa-chart-line"></i> View Reports
+            </a>
+            <a href="{{ url_for('admin_alerts') }}" class="btn btn-warning">
+                <i class="fas fa-bell"></i> Manage Alerts
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

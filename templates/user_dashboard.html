@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Fire Prediction System{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 2rem 0;">
+    <!-- Header -->
+    <div style="margin-bottom: 2rem;">
+        <h1>
+            <i class="fas fa-fire"></i> User Dashboard
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 1.125rem;">
+            Welcome back, <strong>{{ current_user.username }}</strong>! Monitor your fire predictions and analysis.
+        </p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--primary-color);">📊</div>
+            <div class="stat-value">{{ stats.total_predictions }}</div>
+            <div class="stat-label">Total Predictions</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--warning-color);">⚠️</div>
+            <div class="stat-value">{{ stats.high_risk }}</div>
+            <div class="stat-label">High Risk Areas</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--danger-color);">🚨</div>
+            <div class="stat-value">{{ stats.critical_risk }}</div>
+            <div class="stat-label">Critical Alerts</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--info-color);">🔔</div>
+            <div class="stat-value">{{ stats.alerts }}</div>
+            <div class="stat-label">Active Alerts</div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-bolt"></i> Quick Actions
+        </h3>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fas fa-satellite-dish"></i> Fetch & Predict Risk
+            </a>
+            <a href="#recent-predictions" class="btn btn-outline">
+                <i class="fas fa-history"></i> View History
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Predictions -->
+    <div class="glass-card" id="recent-predictions">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-clock"></i> Recent Predictions
+        </h3>
+
+        {% if predictions %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Region</th>
+                        <th>Risk Level</th>
+                        <th>Probability</th>
+                        <th>Temperature</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for prediction in predictions %}
+                    <tr>
+                        <td>{{ prediction.upload_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ prediction.region_name }}</td>
+                        <td>
+                            <span class="risk-badge risk-{{ prediction.risk_level }}">
+                                {% if prediction.risk_level == 'low' %}🟢
+                                {% elif prediction.risk_level == 'moderate' %}🟡
+                                {% elif prediction.risk_level == 'high' %}🟠
+                                {% else %}🔴{% endif %}
+                                {{ prediction.risk_level|upper }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong
+                                style="color: {% if prediction.fire_probability > 0.75 %}var(--danger-color){% elif prediction.fire_probability > 0.5 %}var(--warning-color){% else %}var(--success-color){% endif %};">
+                                {{ (prediction.fire_probability * 100)|round(1) }}%
+                            </strong>
+                        </td>
+                        <td>
+                            {% if prediction.avg_temperature %}
+                            {{ prediction.avg_temperature|round(1) }}°C
+                            {% else %}
+                            N/A
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if prediction.processing_status == 'completed' %}
+                            <span style="color: var(--success-color);">
+                                <i class="fas fa-check-circle"></i> Completed
+                            </span>
+                            {% elif prediction.processing_status == 'processing' %}
+                            <span style="color: var(--warning-color);">
+                                <i class="fas fa-spinner fa-spin"></i> Processing
+                            </span>
+                            {% elif prediction.processing_status == 'failed' %}
+                            <span style="color: var(--danger-color);">
+                                <i class="fas fa-times-circle"></i> Failed
+                            </span>
+                            {% else %}
+                            <span style="color: var(--text-muted);">
+                                <i class="fas fa-clock"></i> Pending
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if prediction.processing_status == 'completed' %}
+                            <a href="{{ url_for('view_result', prediction_id=prediction.id) }}" class="btn btn-primary"
+                                style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                <i class="fas fa-chart-line"></i> View Results
+                            </a>
+                            {% elif prediction.processing_status == 'pending' %}
+                            <a href="{{ url_for('process_prediction', prediction_id=prediction.id) }}"
+                                class="btn btn-warning" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                <i class="fas fa-play"></i> Process
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">📭</div>
+            <h4 style="color: var(--text-secondary);">No predictions yet</h4>
+            <p style="color: var(--text-muted);">Start by entering coordinates to predict forest fire risk</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary" style="margin-top: 1rem;">
+                <i class="fas fa-search-location"></i> Start Prediction
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

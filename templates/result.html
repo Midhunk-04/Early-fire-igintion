@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results - Fire Prediction System{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 2rem 0;">
+    <!-- Header -->
+    <div style="margin-bottom: 2rem;">
+        <h1>
+            <i class="fas fa-chart-line"></i> Fire Risk Analysis Results
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 1.125rem;">
+            Comprehensive analysis for <strong>{{ prediction.region_name }}</strong>
+            <span class="badge"
+                style="background: #e0e7ff; color: #4338ca; padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.75rem; margin-left: 0.5rem;">
+                <i class="fas fa-database"></i> Source: {{ prediction.data_source }}
+            </span>
+        </p>
+    </div>
+
+    <!-- Risk Summary Cards -->
+    <div class="stats-grid">
+        <div class="stat-card"
+            style="border-top-color: {% if prediction.risk_level == 'low' %}var(--risk-low){% elif prediction.risk_level == 'moderate' %}var(--risk-moderate){% elif prediction.risk_level == 'high' %}var(--risk-high){% else %}var(--risk-critical){% endif %};">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-value">{{ (prediction.fire_probability * 100)|round(1) }}%</div>
+            <div class="stat-label">Fire Ignition Probability</div>
+            <div style="margin-top: 1rem;">
+                <span class="risk-badge risk-{{ prediction.risk_level }}">
+                    {% if prediction.risk_level == 'low' %}🟢
+                    {% elif prediction.risk_level == 'moderate' %}🟡
+                    {% elif prediction.risk_level == 'high' %}🟠
+                    {% else %}🔴{% endif %}
+                    {{ prediction.risk_level|upper }} RISK
+                </span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--danger-color);">🌡️</div>
+            <div class="stat-value">{{ prediction.avg_temperature|default(0)|round(1) }}°C</div>
+            <div class="stat-label">Current Temperature</div>
+            <div style="margin-top: 0.5rem; font-size: 0.875rem; color: var(--text-muted);">
+                Max: {{ prediction.max_temperature|default(0)|round(1) }}°C | Min: {{
+                prediction.min_temperature|default(0)|round(1) }}°C
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--success-color);">🌿</div>
+            <div class="stat-value">{{ (prediction.ndvi_value|default(0) * 100)|round(1) }}%</div>
+            <div class="stat-label">NDVI (Vegetation Health)</div>
+            <div style="margin-top: 0.5rem; font-size: 0.875rem; color: var(--text-muted);">
+                Stress Level: {{ (prediction.vegetation_stress|default(0) * 100)|round(1) }}%
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--info-color);">✨</div>
+            <div class="stat-value">{{ (prediction.confidence_score|default(0) * 100)|round(1) }}%</div>
+            <div class="stat-label">Model Confidence</div>
+            <div style="margin-top: 0.5rem; font-size: 0.875rem; color: var(--text-muted);">
+                Processed: {{ prediction.processed_at.strftime('%Y-%m-%d %H:%M') }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Banner -->
+    {% if prediction.alert_triggered %}
+    <div class="alert alert-{% if prediction.risk_level == 'critical' %}error{% else %}warning{% endif %}"
+        style="font-size: 1.125rem; padding: 1.5rem;">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>ALERT:</strong> {{ prediction.risk_level|upper }} fire risk detected in {{ prediction.region_name }}.
+        Immediate preventive measures recommended!
+    </div>
+    {% endif %}
+
+    <!-- Results are displayed below -->
+
+    <!-- Interactive Graphs Section -->
+    <h2 style="margin-bottom: 2rem; margin-top: 3rem; text-align: center;">
+        <i class="fas fa-chart-line"></i> 14-Day Temporal Trend Analysis
+    </h2>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h4 style="margin-bottom: 1.5rem; text-align: center;"><i class="fas fa-thermometer-half"></i> Temperature Trend
+            (°C)</h4>
+        <div style="height: 300px;">
+            <canvas id="tempChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h4 style="margin-bottom: 1.5rem; text-align: center;"><i class="fas fa-leaf"></i> NDVI (Vegetation Index)</h4>
+        <div style="height: 300px;">
+            <canvas id="ndviChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h4 style="margin-bottom: 1.5rem; text-align: center;"><i class="fas fa-tint"></i> Relative Humidity (%)</h4>
+        <div style="height: 300px;">
+            <canvas id="humidityChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 2rem;">
+        <h4 style="margin-bottom: 1.5rem; text-align: center;"><i class="fas fa-cloud-showers-heavy"></i> Rainfall (mm)
+        </h4>
+        <div style="height: 300px;">
+            <canvas id="rainChart"></canvas>
+        </div>
+        <!-- Numeric Value Table -->
+        <div class="glass-card" style="margin-top: 2rem;">
+            <h3 style="margin-bottom: 1.5rem;">
+                <i class="fas fa-table"></i> Tabular Data (Last 14 Days)
+            </h3>
+            <div class="table-container" style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--border-color); background: rgba(255,255,255,0.05);">
+                            <th style="padding: 1rem; text-align: left;">Date</th>
+                            <th style="padding: 1rem; text-align: center;">LST (°C)</th>
+                            <th style="padding: 1rem; text-align: center;">NDVI</th>
+                            <th style="padding: 1rem; text-align: center;">Air Temp (°C)</th>
+                            <th style="padding: 1rem; text-align: center;">Humidity (%)</th>
+                            <th style="padding: 1rem; text-align: center;">Rain (mm)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in range(history.Date|length)|reverse %}
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 0.75rem;">{{ history.Date[i] }}</td>
+                            <td style="padding: 0.75rem; text-align: center;">{{ history.LST_Celsius[i]|round(1) }}</td>
+                            <td style="padding: 0.75rem; text-align: center;">{{ history.NDVI[i]|round(3) }}</td>
+                            <td style="padding: 0.75rem; text-align: center;">{{ history.Air_Temperature[i]|round(1) }}
+                            </td>
+                            <td style="padding: 0.75rem; text-align: center;">{{ history.Humidity[i]|round(0) }}%</td>
+                            <td style="padding: 0.75rem; text-align: center;">{{ history.Rainfall[i]|round(1) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Location Information -->
+        <div class="glass-card" style="margin-top: 2rem;">
+            <h3 style="margin-bottom: 1.5rem;"><i class="fas fa-map-marker-alt"></i> Location & Proof</h3>
+            <table style="width: 100%;">
+                <tr>
+                    <td style="padding: 0.5rem; border-bottom: 1px solid var(--border-color); width: 30%;">Region Name
+                    </td>
+                    <td style="padding: 0.5rem; border-bottom: 1px solid var(--border-color);"><strong>{{
+                            prediction.region_name }}</strong></td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.5rem; border-bottom: 1px solid var(--border-color);">Coordinates</td>
+                    <td style="padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                        <strong>{{ prediction.latitude|round(4) }}°, {{ prediction.longitude|round(4) }}°</strong>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.5rem; border-bottom: 1px solid var(--border-color);">Dataset Proof</td>
+                    <td style="padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                        <code
+                            style="background: rgba(0,0,0,0.3); padding: 0.2rem 0.5rem; border-radius: 4px;">{{ prediction.notes }}</code>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 0.5rem;">Processed Date</td>
+                    <td style="padding: 0.5rem;">{{ prediction.processed_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                </tr>
+            </table>
+        </div>
+
+        {% endblock %}
+
+        {% block extra_js %}
+        <script>
+            // Chart.js Configuration
+            const predictionHistory = {{ history| tojson }};
+            const labels = predictionHistory.Date;
+
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 45, minRotation: 45 }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#94a3b8',
+                        borderColor: '#334155',
+                        borderWidth: 1
+                    }
+                }
+            };
+
+            // Temperature Chart (Showing both Air and Surface)
+            new Chart(document.getElementById('tempChart'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Air Temp (°C)',
+                            data: predictionHistory.Air_Temperature,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'Surface (LST) (°C)',
+                            data: predictionHistory.LST_Celsius,
+                            borderColor: '#ef4444',
+                            borderDash: [5, 5],
+                            fill: false,
+                            tension: 0.4,
+                            borderWidth: 1.5,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: chartOptions
+            });
+
+            // NDVI Chart
+            new Chart(document.getElementById('ndviChart'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'NDVI',
+                        data: predictionHistory.NDVI,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 2
+                    }]
+                },
+                options: chartOptions
+            });
+
+            // Humidity Chart
+            new Chart(document.getElementById('humidityChart'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Humidity (%)',
+                        data: predictionHistory.Humidity,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 2
+                    }]
+                },
+                options: chartOptions
+            });
+
+            // Rainfall Chart
+            new Chart(document.getElementById('rainChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Rainfall (mm)',
+                        data: predictionHistory.Rainfall,
+                        backgroundColor: '#38bdf8',
+                        borderRadius: 4
+                    }]
+                },
+                options: chartOptions
+            });
+        </script>
+
+        <!-- Recommendations -->
+        <div class="glass-card" style="margin-top: 2rem;">
+            <h3 style="margin-bottom: 1.5rem;">
+                <i class="fas fa-lightbulb"></i> Recommendations
+            </h3>
+
+            {% if prediction.risk_level == 'critical' %}
+            <div
+                style="padding: 1rem; background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger-color); border-radius: var(--radius-md); margin-bottom: 1rem;">
+                <h5 style="color: var(--danger-color); margin-bottom: 0.5rem;">🚨 CRITICAL RISK - IMMEDIATE ACTION
+                    REQUIRED
+                </h5>
+                <ul style="color: var(--text-secondary); margin: 0;">
+                    <li>Deploy fire prevention teams immediately</li>
+                    <li>Establish firebreaks in high-risk zones</li>
+                    <li>Evacuate nearby communities if necessary</li>
+                    <li>Monitor area continuously with real-time surveillance</li>
+                    <li>Coordinate with emergency services</li>
+                </ul>
+            </div>
+            {% elif prediction.risk_level == 'high' %}
+            <div
+                style="padding: 1rem; background: rgba(249, 115, 22, 0.1); border-left: 4px solid var(--risk-high); border-radius: var(--radius-md); margin-bottom: 1rem;">
+                <h5 style="color: var(--risk-high); margin-bottom: 0.5rem;">⚠️ HIGH RISK - PREVENTIVE MEASURES
+                    RECOMMENDED
+                </h5>
+                <ul style="color: var(--text-secondary); margin: 0;">
+                    <li>Increase monitoring frequency</li>
+                    <li>Prepare fire suppression equipment</li>
+                    <li>Clear dry vegetation in vulnerable areas</li>
+                    <li>Alert local authorities and communities</li>
+                    <li>Restrict activities that could cause ignition</li>
+                </ul>
+            </div>
+            {% elif prediction.risk_level == 'moderate' %}
+            <div
+                style="padding: 1rem; background: rgba(245, 158, 11, 0.1); border-left: 4px solid var(--warning-color); border-radius: var(--radius-md); margin-bottom: 1rem;">
+                <h5 style="color: var(--warning-color); margin-bottom: 0.5rem;">🟡 MODERATE RISK - CONTINUE MONITORING
+                </h5>
+                <ul style="color: var(--text-secondary); margin: 0;">
+                    <li>Maintain regular monitoring schedule</li>
+                    <li>Review and update fire prevention plans</li>
+                    <li>Conduct vegetation management</li>
+                    <li>Educate local communities about fire safety</li>
+                </ul>
+            </div>
+            {% else %}
+            <div
+                style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--success-color); border-radius: var(--radius-md); margin-bottom: 1rem;">
+                <h5 style="color: var(--success-color); margin-bottom: 0.5rem;">🟢 LOW RISK - STANDARD PRECAUTIONS</h5>
+                <ul style="color: var(--text-secondary); margin: 0;">
+                    <li>Continue routine monitoring</li>
+                    <li>Maintain fire prevention infrastructure</li>
+                    <li>Keep emergency response plans updated</li>
+                    <li>Monitor weather conditions</li>
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Actions -->
+        <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a href="{{ url_for('user_dashboard') }}" class="btn btn-primary">
+                <i class="fas fa-home"></i> Back to Dashboard
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-outline">
+                <i class="fas fa-satellite-dish"></i> New Prediction
+            </a>
+            <button onclick="window.print()" class="btn btn-outline">
+                <i class="fas fa-print"></i> Print Report
+            </button>
+        </div>
+    </div>
+    {% endblock %}

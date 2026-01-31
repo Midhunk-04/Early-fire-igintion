@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - Admin{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 2rem 0;">
+    <!-- Header -->
+    <div style="margin-bottom: 2rem;">
+        <h1>
+            <i class="fas fa-users"></i> User Management
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 1.125rem;">
+            Manage all registered users and their activities
+        </p>
+    </div>
+
+    <!-- Users Table -->
+    <div class="glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3>
+                <i class="fas fa-list"></i> All Users ({{ users|length }})
+            </h3>
+        </div>
+
+        {% if users %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Predictions</th>
+                        <th>Registered</th>
+                        <th>Last Login</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>
+                            <strong>{{ user.username }}</strong>
+                            {% if user.is_admin %}
+                            <span
+                                style="margin-left: 0.5rem; padding: 0.25rem 0.5rem; background: var(--primary-color); color: white; border-radius: var(--radius-sm); font-size: 0.75rem;">
+                                ADMIN
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.is_admin %}
+                            <span class="risk-badge"
+                                style="background: rgba(99, 102, 241, 0.2); color: var(--primary-color); border-color: var(--primary-color);">
+                                Administrator
+                            </span>
+                            {% else %}
+                            <span class="risk-badge risk-low">
+                                User
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong style="color: var(--primary-light);">{{ user.predictions|length }}</strong>
+                        </td>
+                        <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if user.last_login %}
+                            {{ user.last_login.strftime('%Y-%m-%d %H:%M') }}
+                            {% else %}
+                            <span style="color: var(--text-muted);">Never</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span style="color: var(--success-color);">
+                                <i class="fas fa-check-circle"></i> Active
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="text-align: center; color: var(--text-muted); padding: 3rem;">No users found</p>
+        {% endif %}
+    </div>
+
+    <!-- User Statistics -->
+    <div class="row" style="margin-top: 2rem;">
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="color: var(--primary-color);">👥</div>
+                <div class="stat-value">{{ users|length }}</div>
+                <div class="stat-label">Total Users</div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="color: var(--success-color);">✅</div>
+                <div class="stat-value">{{ users|selectattr('is_admin', 'equalto', false)|list|length }}</div>
+                <div class="stat-label">Regular Users</div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="color: var(--warning-color);">⭐</div>
+                <div class="stat-value">{{ users|selectattr('is_admin', 'equalto', true)|list|length }}</div>
+                <div class="stat-label">Administrators</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

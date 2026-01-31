@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Early Forest Fire Ignition Prediction Using Satellite Temporal Diffusion Models">
+    <title>{% block title %}Fire Prediction System{% endblock %}</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="{{ url_for('index') }}" class="navbar-brand">
+                <span class="icon">🔥</span>
+                <span>FirePredict AI</span>
+            </a>
+
+            <ul class="navbar-menu">
+                {% if current_user.is_authenticated %}
+                {% if current_user.is_admin %}
+                <li><a href="{{ url_for('admin_dashboard') }}" {% if request.endpoint=='admin_dashboard'
+                        %}class="active" {% endif %}>
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a></li>
+                <li><a href="{{ url_for('admin_users') }}" {% if request.endpoint=='admin_users' %}class="active" {%
+                        endif %}>
+                        <i class="fas fa-users"></i> Users
+                    </a></li>
+                <li><a href="{{ url_for('admin_reports') }}" {% if request.endpoint=='admin_reports' %}class="active" {%
+                        endif %}>
+                        <i class="fas fa-chart-line"></i> Reports
+                    </a></li>
+                <li><a href="{{ url_for('admin_alerts') }}" {% if request.endpoint=='admin_alerts' %}class="active" {%
+                        endif %}>
+                        <i class="fas fa-bell"></i> Alerts
+                    </a></li>
+                {% else %}
+                <li><a href="{{ url_for('user_dashboard') }}" {% if request.endpoint=='user_dashboard' %}class="active"
+                        {% endif %}>
+                        <i class="fas fa-home"></i> Dashboard
+                    </a></li>
+                {% endif %}
+                <li><a href="{{ url_for('logout') }}">
+                        <i class="fas fa-sign-out-alt"></i> Logout ({{ current_user.username }})
+                    </a></li>
+                {% else %}
+                <li><a href="{{ url_for('index') }}" {% if request.endpoint=='index' %}class="active" {% endif %}>
+                        <i class="fas fa-home"></i> Home
+                    </a></li>
+                <li><a href="{{ url_for('login') }}" {% if request.endpoint=='login' %}class="active" {% endif %}>
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </a></li>
+                <li><a href="{{ url_for('register') }}" {% if request.endpoint=='register' %}class="active" {% endif %}>
+                        <i class="fas fa-user-plus"></i> Register
+                    </a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container" style="margin-top: 2rem;">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'error' if category == 'error' else category }}">
+            <i
+                class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'error' else 'info-circle' }}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer
+        style="background: var(--bg-secondary); padding: 2rem 0; margin-top: 4rem; border-top: 1px solid var(--border-color);">
+        <div class="container text-center">
+            <p style="color: var(--text-muted); margin: 0;">
+                &copy; 2026 FirePredict AI - Early Forest Fire Ignition Prediction System
+            </p>
+            <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">
+                Powered by Temporal Diffusion Models & Satellite Imagery Analysis
+            </p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Fire Prediction System{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 4rem 0; max-width: 500px;">
+    <div class="glass-card">
+        <div class="text-center" style="margin-bottom: 2rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🔐</div>
+            <h2>Welcome Back</h2>
+            <p style="color: var(--text-secondary);">Login to access your dashboard</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label for="username" class="form-label">
+                    <i class="fas fa-user"></i> Username
+                </label>
+                <input type="text" id="username" name="username" class="form-control" placeholder="Enter your username"
+                    required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">
+                    <i class="fas fa-lock"></i> Password
+                </label>
+                <input type="password" id="password" name="password" class="form-control"
+                    placeholder="Enter your password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+        </form>
+
+        <div
+            style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border-color); text-align: center;">
+            <p style="color: var(--text-secondary);">
+                Don't have an account?
+                <a href="{{ url_for('register') }}" style="color: var(--primary-light); font-weight: 600;">
+                    Register here
+                </a>
+            </p>
+        </div>
+
+        <div
+            style="margin-top: 1.5rem; padding: 1rem; background: rgba(99, 102, 241, 0.1); border-radius: var(--radius-md); border: 1px solid var(--primary-color);">
+            <p style="margin: 0; font-size: 0.875rem; color: var(--text-secondary);">
+                <strong>Admin Login:</strong><br>
+                Username: <code style="color: var(--primary-light);">admin</code><br>
+                Password: <code style="color: var(--primary-light);">admin123</code>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

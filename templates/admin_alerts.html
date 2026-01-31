@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Alert Management - Admin{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 2rem 0;">
+    <!-- Header -->
+    <div style="margin-bottom: 2rem;">
+        <h1>
+            <i class="fas fa-bell"></i> Alert Management
+        </h1>
+        <p style="color: var(--text-secondary); font-size: 1.125rem;">
+            Monitor and manage fire risk alerts
+        </p>
+    </div>
+
+    <!-- Alert Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--info-color);">🔔</div>
+            <div class="stat-value">{{ alerts|length }}</div>
+            <div class="stat-label">Total Alerts</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--warning-color);">⏳</div>
+            <div class="stat-value">{{ alerts|selectattr('is_acknowledged', 'equalto', false)|list|length }}</div>
+            <div class="stat-label">Pending Alerts</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--success-color);">✅</div>
+            <div class="stat-value">{{ alerts|selectattr('is_acknowledged', 'equalto', true)|list|length }}</div>
+            <div class="stat-label">Acknowledged</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="color: var(--danger-color);">🚨</div>
+            <div class="stat-value">{{ alerts|selectattr('alert_type', 'equalto', 'critical')|list|length }}</div>
+            <div class="stat-label">Critical Alerts</div>
+        </div>
+    </div>
+
+    <!-- Alerts Table -->
+    <div class="glass-card" style="margin-top: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-list"></i> All Alerts
+        </h3>
+
+        {% if alerts %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Type</th>
+                        <th>Region</th>
+                        <th>Location</th>
+                        <th>Risk Level</th>
+                        <th>Probability</th>
+                        <th>Message</th>
+                        <th>Created</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in alerts %}
+                    <tr
+                        style="{% if not alert.is_acknowledged and alert.alert_type == 'critical' %}background: rgba(239, 68, 68, 0.05);{% endif %}">
+                        <td>{{ alert.id }}</td>
+                        <td>
+                            <span
+                                class="risk-badge {% if alert.alert_type == 'critical' %}risk-critical{% else %}risk-high{% endif %}">
+                                {% if alert.alert_type == 'critical' %}🚨{% else %}⚠️{% endif %}
+                                {{ alert.alert_type|upper }}
+                            </span>
+                        </td>
+                        <td><strong>{{ alert.region_name }}</strong></td>
+                        <td style="font-size: 0.875rem; font-family: monospace;">
+                            {% if alert.latitude and alert.longitude %}
+                            {{ alert.latitude|round(2) }}°, {{ alert.longitude|round(2) }}°
+                            {% else %}
+                            N/A
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="risk-badge risk-{{ alert.risk_level }}">
+                                {{ alert.risk_level|upper }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong
+                                style="color: {% if alert.fire_probability > 0.75 %}var(--danger-color){% else %}var(--warning-color){% endif %};">
+                                {{ (alert.fire_probability * 100)|round(1) }}%
+                            </strong>
+                        </td>
+                        <td style="max-width: 300px;">{{ alert.alert_message }}</td>
+                        <td>{{ alert.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if alert.is_acknowledged %}
+                            <div>
+                                <span style="color: var(--success-color);">
+                                    <i class="fas fa-check-circle"></i> Acknowledged
+                                </span>
+                                {% if alert.acknowledged_at %}
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                    {{ alert.acknowledged_at.strftime('%Y-%m-%d %H:%M') }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <span style="color: var(--warning-color);">
+                                <i class="fas fa-clock"></i> Pending
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not alert.is_acknowledged %}
+                            <a href="{{ url_for('acknowledge_alert', alert_id=alert.id) }}" class="btn btn-success"
+                                style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                <i class="fas fa-check"></i> Acknowledge
+                            </a>
+                            {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.875rem;">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.5;">🔕</div>
+            <h4 style="color: var(--text-secondary);">No alerts</h4>
+            <p style="color: var(--text-muted);">All clear! No fire risk alerts at this time.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Alert Timeline -->
+    {% if alerts %}
+    <div class="glass-card" style="margin-top: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">
+            <i class="fas fa-clock"></i> Recent Alert Activity
+        </h3>
+
+        <div style="position: relative; padding-left: 2rem;">
+            {% for alert in alerts[:10] %}
+            <div style="position: relative; padding-bottom: 2rem; border-left: 2px solid var(--border-color);">
+                <div
+                    style="position: absolute; left: -0.75rem; top: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: {% if alert.alert_type == 'critical' %}var(--danger-color){% else %}var(--warning-color){% endif %}; border: 3px solid var(--bg-primary);">
+                </div>
+
+                <div
+                    style="margin-left: 1.5rem; padding: 1rem; background: var(--bg-tertiary); border-radius: var(--radius-md); border-left: 3px solid {% if alert.alert_type == 'critical' %}var(--danger-color){% else %}var(--warning-color){% endif %};">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                        <div>
+                            <span
+                                class="risk-badge {% if alert.alert_type == 'critical' %}risk-critical{% else %}risk-high{% endif %}"
+                                style="margin-right: 0.5rem;">
+                                {{ alert.alert_type|upper }}
+                            </span>
+                            <strong>{{ alert.region_name }}</strong>
+                        </div>
+                        <span style="color: var(--text-muted); font-size: 0.875rem;">
+                            {{ alert.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </span>
+                    </div>
+
+                    <p style="margin: 0.5rem 0; color: var(--text-secondary);">
+                        {{ alert.alert_message }}
+                    </p>
+
+                    <div style="display: flex; gap: 1rem; font-size: 0.875rem; color: var(--text-muted);">
+                        <span>Fire Probability: <strong style="color: var(--danger-color);">{{ (alert.fire_probability *
+                                100)|round(1) }}%</strong></span>
+                        <span>Risk: <strong>{{ alert.risk_level|upper }}</strong></span>
+                        {% if alert.is_acknowledged %}
+                        <span style="color: var(--success-color);">
+                            <i class="fas fa-check"></i> Acknowledged
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
