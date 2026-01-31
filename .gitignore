@@ -1,0 +1,36 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Database
+instance/
+*.db
+*.sqlite
+
+# Logs and debug files
+*.log
+server_debug.txt
+server_final.txt
+server_log.txt
+server_v8.txt
+output.log
+
+# Media/Uploads (unless required)
+static/heatmaps/
+static/segmentations/
+uploads/
+*.png
+*.jpg
+*.jpeg
+
+# OS generated files
+.DS_Store
+Thumbs.db
